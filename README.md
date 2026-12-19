@@ -1,5 +1,7 @@
 # 心动飞行棋 · Linux 安装包
 
+**推荐：[签名自动更新版](AUTO.md)** · 一次安装，约每 10 分钟检查更新。以下是固定版本安装方式。
+
 适用于已安装并启动 Docker Engine 和 Compose v2 的 Linux x86_64 主机。需预装 bash、curl、tar 和 sha256sum，TCP 8080 空闲。默认在全部网卡发布 8080，请先通过安全组限制访问来源。
 
 使用 root 执行以下命令。无需 Git、GitHub 登录或 GHCR 令牌。
