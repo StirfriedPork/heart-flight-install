@@ -1,0 +1,37 @@
+name: Installer smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['auto.sh', '.github/workflows/installer.yml']
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install and verify timer and repeat check
+        run: |
+          sudo bash auto.sh
+          sudo systemctl is-active heart-flight-update.timer
+          sudo systemctl stop heart-flight-update.timer
+          sudo systemctl start heart-flight-update.service
+          before=$(docker inspect -f '{{.Id}}' heart-flight)
+          sudo bash auto.sh check
+          test "$before" = "$(docker inspect -f '{{.Id}}' heart-flight)"
+          curl -fsS http://127.0.0.1:8080/health
+      - name: Exercise rollback on a simulated failed upgrade
+        run: |
+          set -e
+          dir=/opt/apps/heart-flight
+          sudo sed -i 's/^# serial .*/# serial 1/' "$dir/compose.deploy.yaml"
+          docker stop heart-flight
+          sed '/^if ! start /i sed -i "s|^    image: .*|    image: heart-flight:missing-test-image|" "$file"' auto.sh > fail-test.sh
+          if sudo bash fail-test.sh check; then exit 1; fi
+          sudo grep -q '^# serial 1$' "$dir/compose.deploy.yaml"
+          sudo test -s "$dir/.updates/failed"
+          curl -fsS http://127.0.0.1:8080/health
